@@ -45,21 +45,21 @@ jobs:
         run: ./generate_sources.sh ${{ matrix.fypp_args }}
 
       - name: Upload artifacts (src)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: src-f90-${{ matrix.variant }}
           path: src/*.f90
           retention-days: 1
 
       - name: Upload artifacts (test)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-f90-${{ matrix.variant }}
           path: test/*.f90
           retention-days: 1
 
       - name: Upload artifacts (example)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: example-f90-${{ matrix.variant }}
           path: example/*.f90
