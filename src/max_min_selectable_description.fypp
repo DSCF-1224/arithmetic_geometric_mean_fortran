@@ -1,8 +1,0 @@
-        !! Extract the arithmetic-geometric mean value at a specific iteration.  
-    #:if MAX_OR_MIN == 'max'
-        !! Specifically, this function returns the larger of the two values.
-    #:elif MAX_OR_MIN == 'min'
-        !! Specifically, this function returns the smaller of the two values.
-    #:endif
-        !!
-        #:include 'common_selectable_description.fypp'
