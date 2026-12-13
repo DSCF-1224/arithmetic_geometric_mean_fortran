@@ -108,7 +108,7 @@ jobs:
           grep -q 'branch = "with_real128"' fpm.toml
 
       - name: Install fpm
-        uses: fortran-lang/setup-fpm@v8
+        uses: fortran-lang/setup-fpm@v12
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
