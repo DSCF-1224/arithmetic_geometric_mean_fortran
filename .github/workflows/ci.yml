@@ -71,12 +71,20 @@ jobs:
 
     timeout-minutes: 10
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
 
     strategy:
       matrix:
+        runner: [ubuntu-latest]
         variant: [default, with_real128]
         profile: [debug, release]
+        include:
+          - runner: ubuntu-24.04-arm
+            variant: default
+            profile: debug
+          - runner: ubuntu-24.04-arm
+            variant: default
+            profile: release
       fail-fast: false
 
     steps:
@@ -106,6 +114,13 @@ jobs:
         run: |
           sed -i 's|branch = "default"|branch = "with_real128"|' fpm.toml
           grep -q 'branch = "with_real128"' fpm.toml
+
+      - name: Install gfortran
+        if: matrix.runner == 'ubuntu-24.04-arm'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran
+          gfortran --version
 
       - name: Install fpm
         uses: fortran-lang/setup-fpm@v12
