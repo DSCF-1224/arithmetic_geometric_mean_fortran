@@ -39,3 +39,15 @@
 
 # debug information files
 *.dwo
+
+# fpm build directory
+build/
+
+# FORD output
+doc/
+
+# fypp-generated sources
+src/*.f90
+test/*.f90
+!test/check_compiler.f90
+example/*.f90
