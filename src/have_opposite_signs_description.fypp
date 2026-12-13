@@ -1,0 +1,11 @@
+        #:if defined('REAL_KIND')
+            #:set FUNCTION_OR_INTERFACE = 'function'
+        #:else
+            #:set FUNCTION_OR_INTERFACE = 'interface'
+        #:endif
+        !! Check if `x` and `y` have opposite signs.
+        !!
+        !! @note
+        !! This ${FUNCTION_OR_INTERFACE}$ assumes that neither `x` nor `y` is NaN,
+        !! and its result is meaningful only if both `x` and `y` are nonzero.
+        !! @endnote

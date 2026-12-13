@@ -9,8 +9,8 @@
         !!
         !! @note
         !! - If either input was NaN: returns NaN
-        !! - If `x` and `y` had opposite signs (`x * y .lt. 0`): returns NaN
-        !! - If either `x` or `y` is zero (`x * y .eq. 0`): returns 0
+        !! - If `x` and `y` are nonzero and have opposite signs: returns NaN
+        !! - If either `x` or `y` is zero: returns 0
         !! - Otherwise: full AGM iteration using [[compute_kernel_${REAL_KIND}$]]
         !! @endnote
         !!
