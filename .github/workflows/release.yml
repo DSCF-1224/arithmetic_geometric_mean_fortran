@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish-variant:
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        include:
+          - branch: default
+            fypp_args: ""
+          - branch: with_real128
+            fypp_args: "-DWITH_REAL128"
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install fypp
+        run: pip install fypp
+
+      - name: Generate sources
+        run: ./generate_sources.sh ${{ matrix.fypp_args }}
+
+      - name: Use ieee_class_fortran's with_real128 branch
+        if: matrix.branch == 'with_real128'
+        run: |
+          sed -i 's|branch = "default"|branch = "with_real128"|' fpm.toml
+          grep -q 'branch = "with_real128"' fpm.toml
+
+      - name: Publish to ${{ matrix.branch }} branch
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B ${{ matrix.branch }}
+          rm -f src/*.fypp test/*.fypp example/*.fypp
+          rm -f generate_sources.sh
+
+          sed -i "s/^version = .*/version = \"${GITHUB_REF_NAME#v}\"/" fpm.toml
+
+          git add -A
+          git add -f src/*.f90 test/*.f90 example/*.f90
+
+          git commit -m "chore: regenerate for ${GITHUB_REF_NAME}"
+          git tag "${GITHUB_REF_NAME}+${{ matrix.branch }}"
+
+          git push origin ${{ matrix.branch }} --force
+          git push origin "refs/tags/${GITHUB_REF_NAME}+${{ matrix.branch }}"
