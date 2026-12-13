@@ -115,13 +115,6 @@ jobs:
           sed -i 's|branch = "default"|branch = "with_real128"|' fpm.toml
           grep -q 'branch = "with_real128"' fpm.toml
 
-      - name: Install gfortran
-        if: matrix.runner == 'ubuntu-24.04-arm'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gfortran
-          gfortran --version
-
       - name: Install fpm
         uses: fortran-lang/setup-fpm@v12
         with:
