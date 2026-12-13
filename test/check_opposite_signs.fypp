@@ -153,6 +153,14 @@ program ${PROGRAM_NAME}$
 
         call ${INTERFACE_NAME}$(x, y)
 
+
+
+        ! x * y underflows to zero
+        x = -tiny(x)
+        y =  tiny(y)
+
+        call ${INTERFACE_NAME}$(x, y)
+
     end subroutine ${SUBROUTINE_NAME}$
     #:del SUBROUTINE_NAME
 #:endfor
