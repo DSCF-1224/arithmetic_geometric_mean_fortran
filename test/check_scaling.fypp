@@ -1,0 +1,284 @@
+#:include '../src/common.fypp'
+#:set PROGRAM_NAME = 'check_scaling'
+program ${PROGRAM_NAME}$
+    !! Check that scaling both inputs by a power of two scales the results exactly:
+    !! AGM(2**k * a, 2**k * b) == 2**k * AGM(a, b).
+    !!
+    !! The pairs are `a = 1` and `b = s * 2**j`, where
+    !!
+    !! - the significand `s` is the smallest, the next to the smallest,
+    !!   the middle and the largest value in [1, 2), and
+    !! - the ratio exponent `j` is 0, plus or minus every power of two below
+    !!   the width of the exponent range, and plus or minus that width.
+    !!
+    !! Within the normal range, every floating-point operation of the iteration
+    !! scales exactly by a power of two.
+    !! So, among the values of the exponent `k` that keep both inputs normal,
+    !! the checked ones are those where a value in the iteration can be near
+    !! the limits of the normal range:
+    !!
+    !! - the product of two iterates is near `tiny` or `huge`,
+    !! - the sum of two iterates is near `huge`, or
+    !! - the ulp of the smaller input is subnormal.
+    !!
+    !! Then `x + y` overflows and `x * y` overflows or underflows in the iteration.
+    !! This selection follows the operations of the current iteration:
+    !! review it when they change.
+
+#:for REAL_KIND in REAL_KINDS
+    use, intrinsic :: iso_fortran_env, only: ${REAL_KIND}$
+#:endfor
+
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_normal
+    use, intrinsic :: ieee_arithmetic, only: ieee_scalb
+
+    use, non_intrinsic :: arithmetic_geometric_mean_fortran
+
+    use, non_intrinsic :: ieee_class_fortran
+
+
+
+    implicit none
+
+
+
+#:for REAL_KIND in REAL_KINDS
+    integer, parameter :: maxexponent_${REAL_KIND}$ = maxexponent(0.0_${REAL_KIND}$)
+#:endfor
+
+#:for REAL_KIND in REAL_KINDS
+    integer, parameter :: minexponent_${REAL_KIND}$ = minexponent(0.0_${REAL_KIND}$)
+#:endfor
+
+
+
+#:for REAL_KIND in REAL_KINDS
+    call test_${REAL_KIND}$
+#:endfor
+
+
+
+    contains
+#:for REAL_KIND in REAL_KINDS
+
+
+
+    #:set FUNCTION_NAME = 'is_near_limits_' + REAL_KIND
+    elemental function ${FUNCTION_NAME}$(x, y) result(stat)
+        !! Whether a value in the iteration from `x` and `y` can be near
+        !! the limits of the normal range.
+        !!
+        !! @note
+        !! With `exponent`, `tiny` has the exponent `minexponent`,
+        !! a value just below `tiny` has `minexponent - 1`,
+        !! `huge` has `maxexponent`,
+        !! and a value beyond `huge` has `maxexponent + 1`.
+        !! @endnote
+
+        real(${REAL_KIND}$), intent(in) :: x, y
+
+        logical :: stat
+
+        integer, parameter :: margin = 2
+        !! absorbs the rounding of the iterates,
+        !! and includes one value of `k` beyond each limit
+
+
+
+        associate( &!
+            exponent_lower  => exponent( min(x, y) ) , &!
+            exponent_higher => exponent( max(x, y) )   &!
+        )
+
+            ! the ulp of the smaller input is subnormal
+            stat = (exponent_lower - digits(x)) .lt. (minexponent_${REAL_KIND}$ + margin)
+
+            ! the sum of two iterates, at most `2 * max(x, y)`, is near `huge`
+            stat = stat .or. ( exponent_higher .ge. (maxexponent_${REAL_KIND}$ - margin) )
+
+
+            ! the product of two iterates, whose exponent lies in
+            ! [exponent_lower + exponent_higher - 1, 2 * exponent_higher],
+            ! is near `tiny` or `huge`
+
+            associate( &!
+                lower_1 => exponent_lower  + exponent_higher - 1 , &!
+                upper_1 => exponent_higher + exponent_higher       &!
+            )
+
+                stat = stat .or. overlaps( &!
+                    lower_1 = lower_1 , &!
+                    upper_1 = upper_1 , &!
+                    lower_2 = minexponent_${REAL_KIND}$ - margin - 1 , &!
+                    upper_2 = minexponent_${REAL_KIND}$ + margin       &!
+                )
+
+                stat = stat .or. overlaps( &!
+                    lower_1 = lower_1 , &!
+                    upper_1 = upper_1 , &!
+                    lower_2 = maxexponent_${REAL_KIND}$ - margin     , &!
+                    upper_2 = maxexponent_${REAL_KIND}$ + margin + 1   &!
+                )
+
+            end associate
+
+        end associate
+
+    end function ${FUNCTION_NAME}$
+    #:del FUNCTION_NAME
+#:endfor
+
+
+
+    elemental function overlaps(lower_1, upper_1, lower_2, upper_2) result(stat)
+        !! Whether [lower_1, upper_1] and [lower_2, upper_2] overlap.
+
+        integer, intent(in) :: lower_1, upper_1, lower_2, upper_2
+
+        logical :: stat
+
+        stat = (lower_1 .le. upper_2) .and. (lower_2 .le. upper_1)
+
+    end function overlaps
+#:for REAL_KIND in REAL_KINDS
+
+
+
+    #:set SUBROUTINE_NAME = 'check_pair_' + REAL_KIND
+    subroutine ${SUBROUTINE_NAME}$(s, j)
+
+        real(${REAL_KIND}$), intent(in) :: s
+        !! the significand of `b`, in [1, 2)
+
+        integer, intent(in) :: j
+        !! the exponent of the ratio `b / a`
+
+
+
+        real(${REAL_KIND}$), parameter :: a = 1.0_${REAL_KIND}$
+
+        integer, parameter :: exponent_a = exponent(a)
+
+
+
+        integer :: k
+
+        type(arithmetic_geometric_mean_${REAL_KIND}$_type) :: list_ref, list
+
+
+
+        ! `2**k * a` and `2**(k + j) * s` are normal
+        ! if and only if `k` lies in [k_lower, k_upper],
+        ! because `a` and `s` share the exponent.
+        ! `expected` is the reference result scaled by `2**(k - k_ref)`
+
+        associate( &!
+            k_lower => minexponent_${REAL_KIND}$ - exponent_a - min(0, j) , &!
+            k_upper => maxexponent_${REAL_KIND}$ - exponent_a - max(0, j)   &!
+        )
+
+            associate(k_ref => (k_lower + k_upper) / 2)
+
+                call list_ref%compute( &!
+                    x = ieee_scalb(a, k_ref    ) , &!
+                    y = ieee_scalb(s, k_ref + j)   &!
+                )
+
+                do k = k_lower, k_upper
+
+                    associate( &!
+                        x => ieee_scalb(a, k    ) , &! 2**k * a
+                        y => ieee_scalb(s, k + j)   &! 2**(k + j) * s
+                    )
+
+                        if ( .not. ieee_is_normal(x) ) error stop
+                        if ( .not. ieee_is_normal(y) ) error stop
+
+                        if ( (k .ne. k_ref) .and. .not. is_near_limits_${REAL_KIND}$(x, y) ) cycle
+
+
+
+                        associate( &!
+                            expected => ieee_scalb(max(list_ref), k - k_ref) , &!
+                            agm      => arithmetic_geometric_mean(x, y)        &!
+                        )
+
+                            if ( .not. is_ieee_positive_zero(agm - expected) ) then
+                                error stop
+                            end if
+
+                        end associate
+
+
+
+                        call list%compute(x, y)
+
+                    #:for MAX_OR_MIN in MAX_AND_MIN
+                        associate(expected => ieee_scalb(${MAX_OR_MIN}$(list_ref), k - k_ref))
+
+                            if ( .not. is_ieee_positive_zero(${MAX_OR_MIN}$(list) - expected) ) then
+                                error stop
+                            end if
+
+                        end associate
+
+                    #:endfor
+                    #:del MAX_OR_MIN
+                        if ( ${N_ITER}$(list) .ne. ${N_ITER}$(list_ref) ) error stop
+
+                    end associate
+
+                end do
+
+            end associate
+
+        end associate
+
+    end subroutine ${SUBROUTINE_NAME}$
+    #:del SUBROUTINE_NAME
+#:endfor
+#:for REAL_KIND in REAL_KINDS
+
+
+
+    #:set SUBROUTINE_NAME = 'test_' + REAL_KIND
+    subroutine ${SUBROUTINE_NAME}$
+
+        real(${REAL_KIND}$), parameter :: list_s(*) = [ &!
+            1.0_${REAL_KIND}$                            , &!
+            nearest(1.0_${REAL_KIND}$, +1.0_${REAL_KIND}$) , &!
+            1.5_${REAL_KIND}$                            , &!
+            nearest(2.0_${REAL_KIND}$, -1.0_${REAL_KIND}$)   &!
+        ]
+
+        integer, parameter :: width = maxexponent(list_s) - minexponent(list_s)
+        !! the largest `abs(j)` for which some `k` keeps both inputs normal
+
+        integer :: i, magnitude
+
+
+
+        do i = 1, size(list_s)
+
+            call check_pair_${REAL_KIND}$(list_s(i), 0)
+
+            magnitude = 1
+
+            do
+
+                call check_pair_${REAL_KIND}$(list_s(i), +magnitude)
+                call check_pair_${REAL_KIND}$(list_s(i), -magnitude)
+
+                if (magnitude .eq. width) exit
+
+                magnitude = min(2 * magnitude, width)
+
+            end do
+
+        end do
+
+    end subroutine ${SUBROUTINE_NAME}$
+    #:del SUBROUTINE_NAME
+#:endfor
+
+end program ${PROGRAM_NAME}$
