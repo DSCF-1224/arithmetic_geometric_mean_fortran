@@ -7,7 +7,10 @@ module arithmetic_geometric_mean_fortran
     use, intrinsic :: iso_fortran_env, only: ${REAL_KIND}$
 #:endfor
 
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+    use, intrinsic :: ieee_arithmetic, only: ieee_logb
     use, intrinsic :: ieee_arithmetic, only: ieee_quiet_nan
+    use, intrinsic :: ieee_arithmetic, only: ieee_scalb
     use, intrinsic :: ieee_arithmetic, only: ieee_unordered
     use, intrinsic :: ieee_arithmetic, only: ieee_value
 
@@ -366,7 +369,24 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        stat = abs(a - g) .gt. spacing( min(a, g) )
+        real(${REAL_KIND}$) :: min_ag !! min(a, g)
+
+        integer :: exponent_min_ag !! exponent of `min_ag`, but not below that of `tiny(min_ag)`
+
+        integer :: exponent_ulp !! exponent of one ulp of `min_ag`
+
+
+
+        min_ag = min(a, g)
+
+        if ( .not. ieee_is_finite(min_ag) ) then
+            stat = .false.; return
+        end if
+
+        exponent_min_ag = int( max( ieee_logb(min_ag), ieee_logb( tiny(min_ag) ) ) )
+        exponent_ulp    = exponent_min_ag - ( digits(min_ag) - 1 )
+
+        stat = abs(a - g) .gt. ieee_scalb(1.0_${REAL_KIND}$, exponent_ulp)
 
     end function ${FUNCTION_NAME}$
     #:del FUNCTION_NAME
