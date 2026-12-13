@@ -6,7 +6,7 @@ A Fortran library for computing the arithmetic-geometric mean (AGM) of two non-n
 
 ## Features
 
-- [x] Support for `real32`, `real64`, and `real128` precision
+- [x] Support for `real32`, `real64`, and `real128` precision (`real128` only in the [`with_real128`][branch-with-real128] variant)
 - [x] Elemental functions (works with scalars and arrays)
 - [x] Two computation interfaces:
   - **Lightweight functions**: Fast computation returning only the final AGM value
@@ -26,21 +26,34 @@ Fortran compiler with support for:
 
 ## Installation
 
+The source is generated from `.fypp` files with [Fypp][fypp], in two variants, each published
+on its own branch: [`default`][branch-default] (`real32` and `real64`) and
+[`with_real128`][branch-with-real128] (adds `real128`). These branches contain the generated
+`.f90` instead of the `.fypp` sources, so you do not need Fypp to use them.
+
 ### Option 1: Using fpm
 
-To use this library within your [fpm](https://fpm.fortran-lang.org/) project, add the following to your package `fpm.toml` file:
+To use this library within your [fpm](https://fpm.fortran-lang.org/) project, add the following to your package `fpm.toml` file, pointing at either branch:
 
 ```toml
 [dependencies]
-arithmetic_geometric_mean_fortran = { git = "https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran.git" }
+arithmetic_geometric_mean_fortran = { git = "https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran", branch = "default" }
 ```
+
+Pin to a specific release instead of a branch by using its tag (e.g. `tag = "v0.6.0+default"`).
 
 ### Option 2: Manual Integration
 
-Since this library consists of a single source file, so that you can
+Since this library consists of a single source file, you can
 
-1. Download [`arithmetic_geometric_mean_fortran.f90`](src/arithmetic_geometric_mean_fortran.f90)
+1. Download `arithmetic_geometric_mean_fortran.f90` from either the [`default`][src-default] or the [`with_real128`][src-with-real128] branch
 2. Include it in your compilation
+
+[fypp]: https://github.com/aradi/fypp
+[branch-default]: https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/tree/default
+[branch-with-real128]: https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/tree/with_real128
+[src-default]: https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/blob/default/src/arithmetic_geometric_mean_fortran.f90
+[src-with-real128]: https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/blob/with_real128/src/arithmetic_geometric_mean_fortran.f90
 
 ## API Reference
 
@@ -55,7 +68,7 @@ Since this library consists of a single source file, so that you can
 
 - [`arithmetic_geometric_mean_real32_type`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/type/arithmetic_geometric_mean_real32_type.html)
 - [`arithmetic_geometric_mean_real64_type`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/type/arithmetic_geometric_mean_real64_type.html)
-- [`arithmetic_geometric_mean_real128_type`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/type/arithmetic_geometric_mean_real128_type.html)
+- [`arithmetic_geometric_mean_real128_type`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/type/arithmetic_geometric_mean_real128_type.html) (`with_real128` only)
 
 Each type provides:
 
@@ -71,8 +84,8 @@ Each type provides:
 
 |program|description|
 |:------|:----------|
-|[`demo_basic_usage`](example/demo_basic_usage.f90)|Demonstrates both function and type-bound interfaces|
-|[`demo_n_iter`](example/demo_n_iter.f90)|Shows how to access iteration history
+|[`demo_basic_usage`](https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/blob/default/example/demo_basic_usage.f90)|Demonstrates both function and type-bound interfaces|
+|[`demo_n_iter`](https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/blob/default/example/demo_n_iter.f90)|Shows how to access iteration history
 
 Run examples using fpm:
 
@@ -85,6 +98,15 @@ fpm run --example  # Run all examples
 The `--profile` subcommand is also available.
 
 ## Testing
+
+On the `main` branch, generate the sources first (this requires [Fypp][fypp]):
+
+```bash
+./generate_sources.sh                 # default
+./generate_sources.sh -DWITH_REAL128  # with_real128
+```
+
+For the `with_real128` variant, also change `branch = "default"` of `ieee_class_fortran` in `fpm.toml` to `branch = "with_real128"`.
 
 Run tests using fpm:
 
