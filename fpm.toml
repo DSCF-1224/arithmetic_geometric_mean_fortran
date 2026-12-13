@@ -22,4 +22,4 @@ source-dir = "test"
 main = "check_compiler.f90"
 
 [test.dependencies]
-ieee_class_fortran = { git = "https://github.com/DSCF-1224/ieee_class_fortran", branch = "default" }
+ieee_class_fortran = { git = "https://github.com/DSCF-1224/ieee_class_fortran", branch = "with_real128" }
