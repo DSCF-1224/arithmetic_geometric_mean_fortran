@@ -21,6 +21,7 @@ fypp "$@" -F check_one.fypp            check_one.f90
 fypp "$@" -F check_opposite_signs.fypp check_opposite_signs.f90
 fypp "$@" -F check_reference.fypp      check_reference.f90
 fypp "$@" -F check_scaling.fypp        check_scaling.f90
+fypp "$@" -F check_sum_overflow.fypp   check_sum_overflow.f90
 fypp "$@" -F check_zero.fypp           check_zero.f90
 
 cd ../example
