@@ -8,6 +8,7 @@ module arithmetic_geometric_mean_fortran
 #:endfor
 
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_normal
     use, intrinsic :: ieee_arithmetic, only: ieee_logb
     use, intrinsic :: ieee_arithmetic, only: ieee_quiet_nan
     use, intrinsic :: ieee_arithmetic, only: ieee_scalb
@@ -624,8 +625,80 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        next_a =     (prev_a + prev_g) * 0.5_${REAL_KIND}$
-        next_g = sqrt(prev_a * prev_g)
+        next_a = (prev_a + prev_g) * 0.5_${REAL_KIND}$
+
+        if ( abs(next_a) .gt. huge(next_a) ) then
+            next_a = prev_a * 0.5_${REAL_KIND}$ + prev_g * 0.5_${REAL_KIND}$
+        end if
+
+
+
+        associate(prev_product => prev_a * prev_g)
+
+            if ( &!
+                ieee_is_normal(prev_product) .and. &!
+                (abs(prev_product) .gt. 0.0_${REAL_KIND}$) &!
+            ) then
+
+                next_g = sqrt(prev_product); return
+
+            end if
+
+
+
+            associate( &!
+                logb_prev_a => ieee_logb(prev_a) , &!
+                logb_prev_g => ieee_logb(prev_g)   &!
+            )
+
+                if ( .not. &!
+                    ( &!
+                        ieee_is_finite(logb_prev_a) .and. &!
+                        ieee_is_finite(logb_prev_g)       &!
+                    ) &!
+                ) then
+
+                    next_g = sqrt(prev_product); return
+
+                end if
+
+
+
+                associate( &!
+                    significand_prev_a => &!
+                        ieee_scalb( prev_a, -int(logb_prev_a) ) , &!
+                    significand_prev_g => &!
+                        ieee_scalb( prev_g, -int(logb_prev_g) ) &!
+                )
+
+                    ! `prev_*` scaled by `2**(-int(logb_*))`
+
+                    associate( &!
+                        significand_prev_product => &!
+                            significand_prev_a * significand_prev_g , &!
+                        exponent_prev_product => &!
+                            int(logb_prev_a) + int(logb_prev_g) &!
+                    )
+
+                        associate( parity => modulo(exponent_prev_product, 2) )
+
+                            ! make the exponent even:
+                            ! scale the significand by `2**parity` (exact)
+
+                            next_g = ieee_scalb( &!
+                                sqrt( ieee_scalb(significand_prev_product, parity) ) , &!
+                                ( exponent_prev_product - parity ) / 2                 &!
+                            )
+
+                        end associate
+
+                    end associate
+
+                end associate
+
+            end associate
+
+        end associate
 
     end subroutine ${SUBROUTINE_NAME}$
     #:del SUBROUTINE_NAME

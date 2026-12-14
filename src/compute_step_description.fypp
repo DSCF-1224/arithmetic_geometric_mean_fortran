@@ -5,6 +5,17 @@
         #:endif
         !! Compute arithmetic and geometric mean using the given `prev_a` and `prev_g`.  
         !!
+        !! @note
+        !! - The geometric mean is `sqrt(prev_a * prev_g)`
+        !!   while `abs(prev_a * prev_g)` is within `[tiny, huge]`.
+        !!   If the product overflows or underflows,
+        !!   `prev_a` and `prev_g` are first scaled into `[1, 2)` by powers of two
+        !!   with `ieee_logb` and `ieee_scalb`,
+        !!   and the square root of the product of the scaled values is scaled back.
+        !! - The arithmetic mean is `(prev_a + prev_g) * 0.5`,
+        !!   or `prev_a * 0.5 + prev_g * 0.5` if the sum overflows.
+        !! @endnote
+        !!
         !! @warning
         !! - This ${SUBROUTINE_OR_INTERFACE}$ assumes both inputs are positive.
         !! - No validation is performed on inputs.
