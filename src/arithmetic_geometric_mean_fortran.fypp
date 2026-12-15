@@ -87,6 +87,22 @@ module arithmetic_geometric_mean_fortran
 
 
 
+#:set INTERFACE_NAME = 'gap'
+    interface ${INTERFACE_NAME}$
+
+    #:for REAL_KIND in REAL_KINDS
+        module procedure :: ${INTERFACE_NAME}$_final_${REAL_KIND}$
+    #:endfor
+
+    #:for REAL_KIND in REAL_KINDS
+        module procedure :: ${INTERFACE_NAME}$_selectable_${REAL_KIND}$
+    #:endfor
+
+    end interface ${INTERFACE_NAME}$
+#:del INTERFACE_NAME
+
+
+
 #:set INTERFACE_NAME = 'initialize'
     interface ${INTERFACE_NAME}$
         #:include 'initialize_description.fypp'
@@ -107,22 +123,6 @@ module arithmetic_geometric_mean_fortran
 
     #:for REAL_KIND in REAL_KINDS
         module procedure :: ${INTERFACE_NAME}$_${REAL_KIND}$
-    #:endfor
-
-    end interface ${INTERFACE_NAME}$
-#:del INTERFACE_NAME
-
-
-
-#:set INTERFACE_NAME = 'gap'
-    interface ${INTERFACE_NAME}$
-
-    #:for REAL_KIND in REAL_KINDS
-        module procedure :: ${INTERFACE_NAME}$_final_${REAL_KIND}$
-    #:endfor
-
-    #:for REAL_KIND in REAL_KINDS
-        module procedure :: ${INTERFACE_NAME}$_selectable_${REAL_KIND}$
     #:endfor
 
     end interface ${INTERFACE_NAME}$
