@@ -7,8 +7,10 @@
         !!
         !! @note
         !! - The geometric mean is `sqrt(prev_a * prev_g)`
-        !!   while `abs(prev_a * prev_g)` is within `[tiny, huge]`.
-        !!   If the product overflows or underflows,
+        !!   while `abs(prev_a * prev_g)` is within `(tiny, huge]`.
+        !!   `tiny` itself is excluded,
+        !!   because a product just below `tiny` can be rounded up to `tiny`.
+        !!   Otherwise,
         !!   `prev_a` and `prev_g` are first scaled into `[1, 2)` by powers of two
         !!   with `ieee_logb` and `ieee_scalb`,
         !!   and the square root of the product of the scaled values is scaled back.

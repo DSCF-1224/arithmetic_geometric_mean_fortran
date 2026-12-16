@@ -706,9 +706,12 @@ module arithmetic_geometric_mean_fortran
 
         associate(prev_product => prev_a * prev_g)
 
+            ! `tiny` itself is excluded:
+            ! a product just below `tiny` can be rounded up to `tiny`.
+
             if ( &!
                 ieee_is_normal(prev_product) .and. &!
-                (abs(prev_product) .gt. 0.0_${REAL_KIND}$) &!
+                (abs(prev_product) .gt. tiny(prev_product)) &!
             ) then
 
                 next_g = sqrt(prev_product); return
