@@ -21,7 +21,9 @@ program ${PROGRAM_NAME}$
     !! - the sum of two iterates is near `huge`, or
     !! - the ulp of the smaller input is subnormal.
     !!
-    !! Then `x + y` overflows and `x * y` overflows or underflows in the iteration.
+    !! Then, for every kind, `x + y` overflows for some of the checked pairs,
+    !! and `x * y` overflows for some and underflows below `tiny` for others.
+    !! The test checks this as well.
     !! This selection follows the operations of the current iteration:
     !! review it when they change.
 
@@ -49,6 +51,21 @@ program ${PROGRAM_NAME}$
 #:for REAL_KIND in REAL_KINDS
     integer, parameter :: minexponent_${REAL_KIND}$ = minexponent(0.0_${REAL_KIND}$)
 #:endfor
+
+    ! the indices of `found`:
+    ! whether some checked pair makes `x + y` overflow,
+    ! `x * y` overflow, or `x * y` fall below `tiny`
+
+    integer, parameter :: index_found_sum_overflow      = 1
+    integer, parameter :: index_found_product_overflow  = 2
+    integer, parameter :: index_found_product_underflow = 3
+
+    integer, parameter :: maxval_index_found = &!
+        max( &!
+            index_found_sum_overflow      , &!
+            index_found_product_overflow  , &!
+            index_found_product_underflow   &!
+        )
 
 
 
@@ -145,13 +162,16 @@ program ${PROGRAM_NAME}$
 
 
     #:set SUBROUTINE_NAME = 'check_pair_' + REAL_KIND
-    subroutine ${SUBROUTINE_NAME}$(s, j)
+    subroutine ${SUBROUTINE_NAME}$(s, j, found)
 
         real(${REAL_KIND}$), intent(in) :: s
         !! the significand of `b`, in [1, 2)
 
         integer, intent(in) :: j
         !! the exponent of the ratio `b / a`
+
+        logical, intent(inout) :: found(maxval_index_found)
+        !! updated with the checked pairs of this `s` and `j`
 
 
 
@@ -195,6 +215,20 @@ program ${PROGRAM_NAME}$
                         if ( .not. ieee_is_normal(y) ) error stop
 
                         if ( (k .ne. k_ref) .and. .not. is_near_limits_${REAL_KIND}$(x, y) ) cycle
+
+
+
+                        found(index_found_sum_overflow) = &!
+                        found(index_found_sum_overflow) .or. &!
+                        is_ieee_positive_inf(x + y)
+
+                        found(index_found_product_overflow) = &!
+                        found(index_found_product_overflow) .or. &!
+                        is_ieee_positive_inf(x * y)
+
+                        found(index_found_product_underflow) = &!
+                        found(index_found_product_underflow) .or. &!
+                        ( (x * y) .lt. tiny(x) )
 
 
 
@@ -256,18 +290,22 @@ program ${PROGRAM_NAME}$
 
         integer :: i, magnitude
 
+        logical :: found(maxval_index_found)
 
+
+
+        found(:) = .false.
 
         do i = 1, size(list_s)
 
-            call check_pair_${REAL_KIND}$(list_s(i), 0)
+            call check_pair_${REAL_KIND}$( list_s(i), 0, found(:) )
 
             magnitude = 1
 
             do
 
-                call check_pair_${REAL_KIND}$(list_s(i), +magnitude)
-                call check_pair_${REAL_KIND}$(list_s(i), -magnitude)
+                call check_pair_${REAL_KIND}$( list_s(i), +magnitude, found(:) )
+                call check_pair_${REAL_KIND}$( list_s(i), -magnitude, found(:) )
 
                 if (magnitude .eq. width) exit
 
@@ -276,6 +314,8 @@ program ${PROGRAM_NAME}$
             end do
 
         end do
+
+        if ( .not. all( found(:) ) ) error stop
 
     end subroutine ${SUBROUTINE_NAME}$
     #:del SUBROUTINE_NAME
