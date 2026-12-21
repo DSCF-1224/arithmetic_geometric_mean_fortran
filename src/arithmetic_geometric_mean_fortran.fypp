@@ -62,6 +62,20 @@ module arithmetic_geometric_mean_fortran
 
 
 
+#:set INTERFACE_NAME = 'are_both_positive'
+    interface ${INTERFACE_NAME}$
+        #:include 'are_both_positive_description.fypp'
+
+    #:for REAL_KIND in REAL_KINDS
+        module procedure :: ${INTERFACE_NAME}$_${REAL_KIND}$
+    #:endfor
+    #:del REAL_KIND
+
+    end interface ${INTERFACE_NAME}$
+#:del INTERFACE_NAME
+
+
+
     interface ${INTERFACE_NAME_KERNEL}$
         #:include 'arithmetic_geometric_mean_description.fypp'
 
@@ -110,20 +124,6 @@ module arithmetic_geometric_mean_fortran
 
     #:for REAL_KIND in REAL_KINDS
         module procedure :: ${INTERFACE_NAME}$_selectable_${REAL_KIND}$
-    #:endfor
-    #:del REAL_KIND
-
-    end interface ${INTERFACE_NAME}$
-#:del INTERFACE_NAME
-
-
-
-#:set INTERFACE_NAME = 'have_opposite_signs'
-    interface ${INTERFACE_NAME}$
-        #:include 'have_opposite_signs_description.fypp'
-
-    #:for REAL_KIND in REAL_KINDS
-        module procedure :: ${INTERFACE_NAME}$_${REAL_KIND}$
     #:endfor
     #:del REAL_KIND
 
@@ -234,7 +234,28 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        stat = abs(x) .gt. 0.0_${REAL_KIND}$ .and. abs(y) .gt. 0.0_${REAL_KIND}$
+        stat = are_both_positive( abs(x), abs(y) )
+
+    end function ${FUNCTION_NAME}$
+    #:del FUNCTION_NAME
+#:endfor
+#:for REAL_KIND in REAL_KINDS
+
+
+
+    #:set FUNCTION_NAME = 'are_both_positive_' + REAL_KIND
+    elemental function ${FUNCTION_NAME}$(x, y) result(stat)
+        #:include 'are_both_positive_description.fypp'
+
+        real(${REAL_KIND}$), intent(in) :: x, y
+
+
+
+        logical :: stat
+
+
+
+        stat = x .gt. 0.0_${REAL_KIND}$ .and. y .gt. 0.0_${REAL_KIND}$
 
     end function ${FUNCTION_NAME}$
     #:del FUNCTION_NAME
@@ -255,10 +276,6 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        logical :: nonzero !! are_both_nonzero(x, y)
-
-
-
         if ( ieee_unordered(x, y) ) then
 
             agm = ieee_value(agm, ieee_quiet_nan); return
@@ -267,15 +284,7 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        nonzero = are_both_nonzero(x, y)
-
-
-
-        if ( nonzero .and. have_opposite_signs(x, y) ) then
-
-            agm = ieee_value(agm, ieee_quiet_nan)
-
-        else if ( nonzero ) then
+        if ( are_both_positive(x, y) ) then
 
             if (x .lt. y) then
                 agm = arithmetic_geometric_mean_kernel( a = y, g = x )
@@ -283,9 +292,15 @@ module arithmetic_geometric_mean_fortran
                 agm = arithmetic_geometric_mean_kernel( a = x, g = y )
             end if
 
-        else
+        else if ( .not. are_both_nonzero(x, y) ) then
 
             agm = 0.0_${REAL_KIND}$
+
+        else
+
+            ! both inputs are nonzero, and at least one of them is negative
+
+            agm = ieee_value(agm, ieee_quiet_nan)
 
         end if
 
@@ -402,27 +417,6 @@ module arithmetic_geometric_mean_fortran
     #:del FUNCTION_NAME
 #:endfor
 #:del FUNCTION_NAME_KERNEL
-#:for REAL_KIND in REAL_KINDS
-
-
-
-    #:set FUNCTION_NAME = 'have_opposite_signs_' + REAL_KIND
-    elemental function ${FUNCTION_NAME}$(x, y) result(stat)
-        #:include 'have_opposite_signs_description.fypp'
-
-        real(${REAL_KIND}$), intent(in) :: x, y
-
-
-
-        logical :: stat
-
-
-
-        stat = (x .lt. 0.0_${REAL_KIND}$) .neqv. (y .lt. 0.0_${REAL_KIND}$)
-
-    end function ${FUNCTION_NAME}$
-    #:del FUNCTION_NAME
-#:endfor
 #:for REAL_KIND in REAL_KINDS
 
 
@@ -545,10 +539,6 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        logical :: nonzero !! are_both_nonzero(x, y)
-
-
-
         if ( ieee_unordered(x, y) ) then
 
             call initialize(agm)
@@ -561,17 +551,7 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        nonzero = are_both_nonzero(x, y)
-
-
-
-        if ( nonzero .and. have_opposite_signs(x, y) ) then
-
-            call initialize(agm)
-
-            agm%${N_ITER}$_ = agm%${N_ITER}$_ + 1
-
-        else if ( nonzero ) then
+        if ( are_both_positive(x, y) ) then
 
             if (x .lt. y) then
                 call agm%compute_kernel(init_a = y, init_g = x)
@@ -579,7 +559,7 @@ module arithmetic_geometric_mean_fortran
                 call agm%compute_kernel(init_a = x, init_g = y)
             end if
 
-        else
+        else if ( .not. are_both_nonzero(x, y) ) then
 
             call initialize(agm)
 
@@ -601,6 +581,14 @@ module arithmetic_geometric_mean_fortran
 
             agm%list_a(agm%${N_ITER}$_) = 0.0_${REAL_KIND}$
             agm%list_g(agm%${N_ITER}$_) = 0.0_${REAL_KIND}$
+
+        else
+
+            ! both inputs are nonzero, and at least one of them is negative
+
+            call initialize(agm)
+
+            agm%${N_ITER}$_ = agm%${N_ITER}$_ + 1
 
         end if
 

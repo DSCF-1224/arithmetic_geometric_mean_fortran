@@ -3,9 +3,8 @@
         #:else
             #:set FUNCTION_OR_INTERFACE = 'interface'
         #:endif
-        !! Check if `x` and `y` have opposite signs.
+        !! Check if both `x` and `y` are positive.
         !!
         !! @note
-        !! This ${FUNCTION_OR_INTERFACE}$ assumes that neither `x` nor `y` is NaN,
-        !! and its result is meaningful only if both `x` and `y` are nonzero.
+        !! This ${FUNCTION_OR_INTERFACE}$ assumes that neither `x` nor `y` is NaN.
         !! @endnote
