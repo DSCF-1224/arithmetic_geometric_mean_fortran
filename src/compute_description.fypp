@@ -8,8 +8,8 @@
         !! and can be retrieved later.
         !!
         !! @note
-        !! - If either input was NaN: returns NaN
-        !! - If `x` and `y` are nonzero and at least one of them is negative: returns NaN
+        !! - If either input was NaN: returns NaN without raising `IEEE_INVALID`
+        !! - If `x` and `y` are nonzero and at least one of them is negative: returns NaN and raises `IEEE_INVALID`
         !! - If either `x` or `y` is zero: returns 0
         !! - Otherwise: full AGM iteration using [[compute_kernel_${REAL_KIND}$]]
         !! @endnote

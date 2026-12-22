@@ -7,11 +7,13 @@ module arithmetic_geometric_mean_fortran
     use, intrinsic :: iso_fortran_env, only: ${REAL_KIND}$
 #:endfor
 
+    use, intrinsic :: ieee_arithmetic, only: ieee_invalid
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use, intrinsic :: ieee_arithmetic, only: ieee_is_normal
     use, intrinsic :: ieee_arithmetic, only: ieee_logb
     use, intrinsic :: ieee_arithmetic, only: ieee_quiet_nan
     use, intrinsic :: ieee_arithmetic, only: ieee_scalb
+    use, intrinsic :: ieee_arithmetic, only: ieee_set_flag
     use, intrinsic :: ieee_arithmetic, only: ieee_unordered
     use, intrinsic :: ieee_arithmetic, only: ieee_value
 
@@ -299,6 +301,8 @@ module arithmetic_geometric_mean_fortran
         else
 
             ! both inputs are nonzero, and at least one of them is negative
+
+            call ieee_set_flag(ieee_invalid, .true.)
 
             agm = ieee_value(agm, ieee_quiet_nan)
 
@@ -596,6 +600,8 @@ module arithmetic_geometric_mean_fortran
         else
 
             ! both inputs are nonzero, and at least one of them is negative
+
+            call ieee_set_flag(ieee_invalid, .true.)
 
             call initialize(agm)
 
