@@ -16,6 +16,7 @@ cd ../test
 
 fypp "$@" -F check_both_negative.fypp  check_both_negative.f90
 fypp "$@" -F check_infinity.fypp       check_infinity.f90
+fypp "$@" -F check_invalid_flag.fypp   check_invalid_flag.f90
 fypp "$@" -F check_nan.fypp            check_nan.f90
 fypp "$@" -F check_nominal.fypp        check_nominal.f90
 fypp "$@" -F check_one.fypp            check_one.f90
