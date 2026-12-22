@@ -499,7 +499,18 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        ${FUNCTION_NAME_KERNEL}$ = ${MAX_OR_MIN}$( agm%list_a(i), agm%list_g(i) )
+        associate( &!
+            target_a => agm%list_a(i) , &!
+            target_g => agm%list_g(i)   &!
+        )
+
+            if ( ieee_unordered(target_a, target_g) ) then
+                ${FUNCTION_NAME_KERNEL}$ = ieee_value( ${FUNCTION_NAME_KERNEL}$, ieee_quiet_nan )
+            else
+                ${FUNCTION_NAME_KERNEL}$ = ${MAX_OR_MIN}$(target_a, target_g)
+            end if
+
+        end associate
 
     end function ${FUNCTION_NAME}$
     #:del FUNCTION_NAME
