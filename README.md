@@ -20,7 +20,12 @@ Fortran compiler with support for:
   - `real32`, `real64` types (required)
   - `real128` type (optional, compiler-dependent)
 - `ieee_arithmetic` intrinsic module
+  - `ieee_invalid`
+  - `ieee_is_finite`
+  - `ieee_is_normal`
   - `ieee_quiet_nan`
+  - `ieee_scalb`
+  - `ieee_set_flag`
   - `ieee_unordered`
   - `ieee_value`
 
