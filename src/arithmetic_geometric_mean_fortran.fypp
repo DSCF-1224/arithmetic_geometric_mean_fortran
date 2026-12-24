@@ -49,6 +49,20 @@ module arithmetic_geometric_mean_fortran
 
 
 
+#:set INTERFACE_NAME = 'are_both_finite'
+    interface ${INTERFACE_NAME}$
+        #:include 'are_both_finite_description.fypp'
+
+    #:for REAL_KIND in REAL_KINDS
+        module procedure :: ${INTERFACE_NAME}$_${REAL_KIND}$
+    #:endfor
+    #:del REAL_KIND
+
+    end interface ${INTERFACE_NAME}$
+#:del INTERFACE_NAME
+
+
+
 #:set INTERFACE_NAME = 'are_both_nonzero'
     interface ${INTERFACE_NAME}$
         #:include 'are_both_nonzero_description.fypp'
@@ -219,6 +233,27 @@ module arithmetic_geometric_mean_fortran
 
 
     contains
+#:for REAL_KIND in REAL_KINDS
+
+
+
+    #:set FUNCTION_NAME = 'are_both_finite_' + REAL_KIND
+    elemental function ${FUNCTION_NAME}$(x, y) result(stat)
+        #:include 'are_both_finite_description.fypp'
+
+        real(${REAL_KIND}$), intent(in) :: x, y
+
+
+
+        logical :: stat
+
+
+
+        stat = ieee_is_finite(x) .and. ieee_is_finite(y)
+
+    end function ${FUNCTION_NAME}$
+    #:del FUNCTION_NAME
+#:endfor
 #:for REAL_KIND in REAL_KINDS
 
 
@@ -730,9 +765,8 @@ module arithmetic_geometric_mean_fortran
 
             if ( .not. &!
                 ( &!
-                    are_both_nonzero(prev_a, prev_g) .and. &!
-                    ieee_is_finite(prev_a) .and. &!
-                    ieee_is_finite(prev_g)       &!
+                    are_both_nonzero( prev_a, prev_g ) .and. &!
+                    are_both_finite(  prev_a, prev_g )       &!
                 ) &!
             ) then
 
