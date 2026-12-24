@@ -9,7 +9,7 @@
         !! **Convergence criterion**  
         !! Returns `.true.` if the absolute difference between the arithmetic mean `a`
         !! and geometric mean `g` exceeds one unit in the last place (ulp) of the smaller value.
-        !! The ulp is computed with `ieee_logb` and `ieee_scalb`,
+        !! The ulp is computed with `exponent` and `ieee_scalb`,
         !! so that it also holds for subnormal values,
         !! down to the smallest positive subnormal number.
         !!

@@ -11,9 +11,11 @@
         !!   `tiny` itself is excluded,
         !!   because a product just below `tiny` can be rounded up to `tiny`.
         !!   Otherwise,
-        !!   `prev_a` and `prev_g` are first scaled into `[1, 2)` by powers of two
-        !!   with `ieee_logb` and `ieee_scalb`,
-        !!   and the square root of the product of the scaled values is scaled back.
+        !!   `prev_a` and `prev_g` are first split into
+        !!   their fractions in `[0.5, 1)` and their exponents
+        !!   with `fraction` and `exponent`,
+        !!   and the square root of the product of the fractions is scaled back
+        !!   with `ieee_scalb`.
         !! - The arithmetic mean is `(prev_a + prev_g) * 0.5`,
         !!   or `prev_a * 0.5 + prev_g * 0.5` if the sum overflows.
         !! @endnote

@@ -10,7 +10,6 @@ module arithmetic_geometric_mean_fortran
     use, intrinsic :: ieee_arithmetic, only: ieee_invalid
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use, intrinsic :: ieee_arithmetic, only: ieee_is_normal
-    use, intrinsic :: ieee_arithmetic, only: ieee_logb
     use, intrinsic :: ieee_arithmetic, only: ieee_quiet_nan
     use, intrinsic :: ieee_arithmetic, only: ieee_scalb
     use, intrinsic :: ieee_arithmetic, only: ieee_set_flag
@@ -439,24 +438,28 @@ module arithmetic_geometric_mean_fortran
 
 
 
-        real(${REAL_KIND}$) :: min_ag !! min(a, g)
+        associate( min_ag => min(a, g) )
 
-        integer :: exponent_min_ag !! exponent of `min_ag`, but not below that of `tiny(min_ag)`
+            if ( .not. ieee_is_finite(min_ag) ) then
+                stat = .false.; return
+            end if
 
-        integer :: exponent_ulp !! exponent of one ulp of `min_ag`
 
+            ! exponent of `min_ag`, but not below that of `tiny(min_ag)`
+            associate( &!
+                exponent_min_ag => exponent( max( min_ag, tiny(min_ag) ) ) &!
+            )
 
+                ! exponent of one ulp of `min_ag`
+                associate( exponent_ulp => exponent_min_ag - digits(min_ag) )
 
-        min_ag = min(a, g)
+                    stat = abs(a - g) .gt. ieee_scalb(1.0_${REAL_KIND}$, exponent_ulp)
 
-        if ( .not. ieee_is_finite(min_ag) ) then
-            stat = .false.; return
-        end if
+                end associate
 
-        exponent_min_ag = int( max( ieee_logb(min_ag), ieee_logb( tiny(min_ag) ) ) )
-        exponent_ulp    = exponent_min_ag - ( digits(min_ag) - 1 )
+            end associate
 
-        stat = abs(a - g) .gt. ieee_scalb(1.0_${REAL_KIND}$, exponent_ulp)
+        end associate
 
     end function ${FUNCTION_NAME}$
     #:del FUNCTION_NAME
@@ -725,53 +728,34 @@ module arithmetic_geometric_mean_fortran
 
 
 
+            if ( .not. &!
+                ( &!
+                    are_both_nonzero(prev_a, prev_g) .and. &!
+                    ieee_is_finite(prev_a) .and. &!
+                    ieee_is_finite(prev_g)       &!
+                ) &!
+            ) then
+
+                next_g = sqrt(prev_product); return
+
+            end if
+
+
+
             associate( &!
-                logb_prev_a => ieee_logb(prev_a) , &!
-                logb_prev_g => ieee_logb(prev_g)   &!
+                fraction_prev_product => fraction(prev_a) * fraction(prev_g) , &!
+                exponent_prev_product => exponent(prev_a) + exponent(prev_g)   &!
             )
 
-                if ( .not. &!
-                    ( &!
-                        ieee_is_finite(logb_prev_a) .and. &!
-                        ieee_is_finite(logb_prev_g)       &!
-                    ) &!
-                ) then
+                associate( parity => modulo(exponent_prev_product, 2) )
 
-                    next_g = sqrt(prev_product); return
+                    ! make the exponent even:
+                    ! scale the fraction by `2**parity` (exact)
 
-                end if
-
-
-
-                associate( &!
-                    significand_prev_a => &!
-                        ieee_scalb( prev_a, -int(logb_prev_a) ) , &!
-                    significand_prev_g => &!
-                        ieee_scalb( prev_g, -int(logb_prev_g) ) &!
-                )
-
-                    ! `prev_*` scaled by `2**(-int(logb_*))`
-
-                    associate( &!
-                        significand_prev_product => &!
-                            significand_prev_a * significand_prev_g , &!
-                        exponent_prev_product => &!
-                            int(logb_prev_a) + int(logb_prev_g) &!
+                    next_g = ieee_scalb( &!
+                        sqrt( ieee_scalb(fraction_prev_product, parity) ) , &!
+                        ( exponent_prev_product - parity ) / 2              &!
                     )
-
-                        associate( parity => modulo(exponent_prev_product, 2) )
-
-                            ! make the exponent even:
-                            ! scale the significand by `2**parity` (exact)
-
-                            next_g = ieee_scalb( &!
-                                sqrt( ieee_scalb(significand_prev_product, parity) ) , &!
-                                ( exponent_prev_product - parity ) / 2                 &!
-                            )
-
-                        end associate
-
-                    end associate
 
                 end associate
 
