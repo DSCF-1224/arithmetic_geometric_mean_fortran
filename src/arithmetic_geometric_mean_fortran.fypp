@@ -328,13 +328,14 @@ module arithmetic_geometric_mean_fortran
                 agm = arithmetic_geometric_mean_kernel( a = x, g = y )
             end if
 
-        else if ( .not. are_both_nonzero(x, y) ) then
+        else if ( .not. are_both_nonzero(x, y) .and. are_both_finite(x, y) ) then
 
             agm = 0.0_${REAL_KIND}$
 
         else
 
-            ! both inputs are nonzero, and at least one of them is negative
+            ! both inputs are nonzero, and at least one of them is negative,
+            ! or one of them is zero and the other is infinite
 
             call ieee_set_flag(ieee_invalid, .true.)
 
@@ -612,7 +613,7 @@ module arithmetic_geometric_mean_fortran
                 call agm%compute_kernel(init_a = x, init_g = y)
             end if
 
-        else if ( .not. are_both_nonzero(x, y) ) then
+        else if ( .not. are_both_nonzero(x, y) .and. are_both_finite(x, y) ) then
 
             call initialize(agm)
 
@@ -637,7 +638,8 @@ module arithmetic_geometric_mean_fortran
 
         else
 
-            ! both inputs are nonzero, and at least one of them is negative
+            ! both inputs are nonzero, and at least one of them is negative,
+            ! or one of them is zero and the other is infinite
 
             call ieee_set_flag(ieee_invalid, .true.)
 

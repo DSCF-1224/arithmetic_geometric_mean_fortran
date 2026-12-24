@@ -10,7 +10,8 @@
         !! @note
         !! - If either input was NaN: returns NaN without raising `IEEE_INVALID`
         !! - If `x` and `y` are nonzero and at least one of them is negative: returns NaN and raises `IEEE_INVALID`
-        !! - If either `x` or `y` is zero: returns 0
+        !! - If one of `x` and `y` is zero and the other is infinite: returns NaN and raises `IEEE_INVALID`
+        !! - Otherwise, if either `x` or `y` is zero: returns 0
         !! - Otherwise: full AGM iteration using [[compute_kernel_${REAL_KIND}$]]
         !! @endnote
         !!
