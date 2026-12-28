@@ -22,4 +22,10 @@
         !! - Otherwise, if either `x` or `y` is zero: returns 0
         !! - Otherwise: computes AGM using the iterative kernel
         !! @endnote
+        !!
+        !! @warning
+        !! If either input is subnormal, the result can be less accurate,
+        !! because the rounding error of a subnormal geometric mean can grow
+        !! in the following iterations.
+        !! @endwarning
         #:del FUNCTION_OR_INTERFACE

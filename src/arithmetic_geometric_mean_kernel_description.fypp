@@ -20,6 +20,9 @@
         !! @warning
         !! - This ${FUNCTION_OR_INTERFACE}$ assumes both inputs are positive.
         !! - No validation is performed on inputs.
+        !! - If either input is subnormal, the result can be less accurate,
+        !!   because the rounding error of a subnormal geometric mean can grow
+        !!   in the following iterations.
         !! @endwarning
         !!
         !! @note

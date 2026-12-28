@@ -16,6 +16,9 @@
         !! @endnote
         !!
         !! @warning
-        !! Calling this subroutine overwrites any previous computation
-        !! stored in the object.
+        !! - Calling this subroutine overwrites any previous computation
+        !!   stored in the object.
+        !! - If either input is subnormal, the result can be less accurate,
+        !!   because the rounding error of a subnormal geometric mean can grow
+        !!   in the following iterations.
         !! @endwarning
