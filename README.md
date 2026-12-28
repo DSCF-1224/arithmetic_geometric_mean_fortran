@@ -45,7 +45,7 @@ To use this library within your [fpm](https://fpm.fortran-lang.org/) project, ad
 arithmetic_geometric_mean_fortran = { git = "https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran", branch = "default" }
 ```
 
-Pin to a specific release instead of a branch by using its tag (e.g. `tag = "v0.6.0+default"`).
+Pin to a specific release instead of a branch by using its tag (e.g. `tag = "v0.7.0+default"`).
 
 ### Option 2: Manual Integration
 
