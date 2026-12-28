@@ -20,7 +20,12 @@ Fortran compiler with support for:
   - `real32`, `real64` types (required)
   - `real128` type (optional, compiler-dependent)
 - `ieee_arithmetic` intrinsic module
+  - `ieee_invalid`
+  - `ieee_is_finite`
+  - `ieee_is_normal`
   - `ieee_quiet_nan`
+  - `ieee_scalb`
+  - `ieee_set_flag`
   - `ieee_unordered`
   - `ieee_value`
 
@@ -75,17 +80,17 @@ Each type provides:
 |procedure|type|description|
 |:--------|:---|:----------|
 |`compute`|subroutine|Type-bound subroutine that performs AGM computation and stores iteration history|
-|[`max`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/interface/max.html)|interface|Extracts the final AGM value / AGM value at a specific iteration|
-|[`min`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/interface/min.html)|interface|Extracts the final AGM value / AGM value at a specific iteration|
+|[`max`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/interface/max.html)|interface|Extracts the larger of the two final values / of the two values at a specific iteration|
+|[`min`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/interface/min.html)|interface|Extracts the smaller of the two final values / of the two values at a specific iteration|
 |[`n_iter`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/proc/n_iter.html)|function|Returns the number of iterations performed|
-|[`gap`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/interface/min.html)|interface|Extracts the final gap (a-g) / gap at a specific iteration|
+|[`gap`](https://dscf-1224.github.io/arithmetic_geometric_mean_fortran/interface/gap.html)|interface|Extracts the final gap (a-g) / gap at a specific iteration|
 
 ## Examples
 
 |program|description|
 |:------|:----------|
 |[`demo_basic_usage`](https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/blob/default/example/demo_basic_usage.f90)|Demonstrates both function and type-bound interfaces|
-|[`demo_n_iter`](https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/blob/default/example/demo_n_iter.f90)|Shows how to access iteration history
+|[`demo_n_iter`](https://github.com/DSCF-1224/arithmetic_geometric_mean_fortran/blob/default/example/demo_n_iter.f90)|Shows how to access iteration history|
 
 Run examples using fpm:
 

@@ -14,13 +14,18 @@ fypp "$@" -F arithmetic_geometric_mean_fortran.fypp arithmetic_geometric_mean_fo
 
 cd ../test
 
+fypp "$@" -F check_both_negative.fypp  check_both_negative.f90
 fypp "$@" -F check_infinity.fypp       check_infinity.f90
+fypp "$@" -F check_invalid_flag.fypp   check_invalid_flag.f90
 fypp "$@" -F check_nan.fypp            check_nan.f90
 fypp "$@" -F check_nominal.fypp        check_nominal.f90
 fypp "$@" -F check_one.fypp            check_one.f90
 fypp "$@" -F check_opposite_signs.fypp check_opposite_signs.f90
 fypp "$@" -F check_reference.fypp      check_reference.f90
+fypp "$@" -F check_scaling.fypp        check_scaling.f90
+fypp "$@" -F check_sum_overflow.fypp   check_sum_overflow.f90
 fypp "$@" -F check_zero.fypp           check_zero.f90
+fypp "$@" -F check_zero_and_infinity.fypp check_zero_and_infinity.f90
 
 cd ../example
 

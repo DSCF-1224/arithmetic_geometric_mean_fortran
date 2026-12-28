@@ -75,17 +75,19 @@ jobs:
 
     strategy:
       matrix:
-        runner: [ubuntu-latest]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
         variant: [default, with_real128]
-        profile: [debug, release]
-        include:
+        profile: [debug, release, strict]
+        exclude:
           - runner: ubuntu-24.04-arm
-            variant: default
-            profile: debug
-          - runner: ubuntu-24.04-arm
-            variant: default
-            profile: release
+            variant: with_real128
       fail-fast: false
+
+    env:
+      # strict: the debug profile with warnings as errors and the Fortran 2008 standard
+      # fpm adds FPM_FFLAGS to the flags of the profile
+      PROFILE: ${{ matrix.profile == 'strict' && 'debug' || matrix.profile }}
+      FPM_FFLAGS: ${{ matrix.profile == 'strict' && '-Wall -Wextra -Wconversion-extra -Werror -pedantic -std=f2008' || '' }}
 
     steps:
 
@@ -121,13 +123,13 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build library using fpm
-        run: fpm build --profile ${{ matrix.profile }}
+        run: fpm build --profile $PROFILE
 
       - name: Test library using fpm (${{ matrix.profile }} mode)
-        run: fpm test --profile ${{ matrix.profile }}
+        run: fpm test --profile $PROFILE
 
       - name: Run examples using fpm (${{ matrix.profile }} mode)
-        run: fpm run --example --profile ${{ matrix.profile }}
+        run: fpm run --example --profile $PROFILE
 
   ford:
 

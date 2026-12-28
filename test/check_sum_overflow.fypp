@@ -1,0 +1,143 @@
+#:include '../src/common.fypp'
+#:set PROGRAM_NAME = 'check_sum_overflow'
+program ${PROGRAM_NAME}$
+    !! Check the inputs whose sum `x + y` overflows:
+    !! AGM(x, y) == 2**k * AGM(2**(-k) * x, 2**(-k) * y),
+    !! where the sum of the inputs on the right-hand side does not overflow.
+    !!
+    !! The pairs are `x = huge` and `y = s * 2**e`, where
+    !!
+    !! - the significand `s` is the smallest, the next to the smallest,
+    !!   the middle and the largest value in [1, 2), and
+    !! - the exponent `e` sweeps [maxexponent - digits - 2, maxexponent - 1].
+    !!
+    !! `x + y` overflows if and only if `y` is at least half the ulp of `huge`,
+    !! that is, `e >= maxexponent - digits - 1`.
+    !! So the sweep covers both sides of this limit, up to `y` near `huge`.
+
+#:for REAL_KIND in REAL_KINDS
+    use, intrinsic :: iso_fortran_env, only: ${REAL_KIND}$
+#:endfor
+
+    use, intrinsic :: ieee_arithmetic, only: ieee_scalb
+
+    use, non_intrinsic :: arithmetic_geometric_mean_fortran
+
+    use, non_intrinsic :: ieee_class_fortran
+
+
+
+    implicit none
+
+
+
+#:for REAL_KIND in REAL_KINDS
+    integer, parameter :: maxexponent_${REAL_KIND}$ = maxexponent(0.0_${REAL_KIND}$)
+#:endfor
+
+
+
+#:for REAL_KIND in REAL_KINDS
+    call test_${REAL_KIND}$
+#:endfor
+
+
+
+    contains
+#:for REAL_KIND in REAL_KINDS
+
+
+
+    #:set SUBROUTINE_NAME = 'test_' + REAL_KIND
+    subroutine ${SUBROUTINE_NAME}$
+
+        real(${REAL_KIND}$), parameter :: x = huge(0.0_${REAL_KIND}$)
+
+        integer, parameter :: e_min = maxexponent_${REAL_KIND}$ - digits(x) - 2
+
+        integer, parameter :: e_max = maxexponent_${REAL_KIND}$ - 1
+
+        real(${REAL_KIND}$), parameter :: list_s(*) = [ &!
+            1.0_${REAL_KIND}$                            , &!
+            nearest(1.0_${REAL_KIND}$, +1.0_${REAL_KIND}$) , &!
+            1.5_${REAL_KIND}$                            , &!
+            nearest(2.0_${REAL_KIND}$, -1.0_${REAL_KIND}$)   &!
+        ]
+
+        integer, parameter :: k = 1
+        !! the smallest `k` that keeps the sum of the scaled inputs at most `huge`
+
+
+
+        integer :: e, i
+
+        type(arithmetic_geometric_mean_${REAL_KIND}$_type) :: list_ref, list
+
+
+
+        do i = 1, size(list_s)
+
+            do e = e_min, e_max
+
+                associate(y => ieee_scalb(list_s(i), e))
+
+                    ! `x + y` overflows if and only if `e .gt. e_min`
+
+                    if ( is_ieee_positive_inf(x + y) .neqv. (e .gt. e_min) ) then
+                        error stop
+                    end if
+
+
+
+                    associate( &!
+                        x_ref => ieee_scalb(x, -k) , &!
+                        y_ref => ieee_scalb(y, -k)   &!
+                    )
+
+                        if ( is_ieee_positive_inf(x_ref + y_ref) ) then
+                            error stop
+                        end if
+
+                        call list_ref%compute(x = x_ref, y = y_ref)
+
+                    end associate
+
+
+
+                    associate( &!
+                        expected => ieee_scalb(max(list_ref), k)    , &!
+                        agm      => arithmetic_geometric_mean(x, y)   &!
+                    )
+
+                        if ( .not. is_ieee_positive_zero(agm - expected) ) then
+                            error stop
+                        end if
+
+                    end associate
+
+                    call list%compute(x, y)
+
+                #:for MAX_OR_MIN in MAX_AND_MIN
+                    associate(expected => ieee_scalb(${MAX_OR_MIN}$(list_ref), k))
+
+                        if ( .not. is_ieee_positive_zero(${MAX_OR_MIN}$(list) - expected) ) then
+                            error stop
+                        end if
+
+                    end associate
+
+                #:endfor
+                #:del MAX_OR_MIN
+                    if ( ${N_ITER}$(list) .ne. ${N_ITER}$(list_ref) ) error stop
+
+                end associate
+
+            end do
+
+        end do
+
+    end subroutine ${SUBROUTINE_NAME}$
+    #:del SUBROUTINE_NAME
+#:endfor
+
+end program ${PROGRAM_NAME}$
